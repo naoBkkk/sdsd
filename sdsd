@@ -1,0 +1,56 @@
+-- Server Script in ServerScriptService
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local InsertService = game:GetService("InsertService")
+
+-- Replace with your model asset ID
+local MODEL_ID = 79749329602778
+
+-- Toggle to enable/disable the realm
+local toggle = true
+
+-- Load the realm model
+local success, model = pcall(function()
+    return InsertService:LoadAsset(MODEL_ID)
+end)
+
+if success and model then
+    model.Parent = Workspace
+    model.Name = "Realm"
+
+    -- Determine realm center and size
+    local primaryPart = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+    if not primaryPart then
+        primaryPart = model:GetChildren()[1]
+    end
+    local realmCenter = primaryPart.Position
+    local realmSize = Vector3.new(50,50,50) -- adjust as needed
+
+    -- Function to trap a player inside the realm
+    local function trapPlayer(player)
+        player.CharacterAdded:Connect(function(character)
+            local hrp = character:WaitForChild("HumanoidRootPart")
+            while toggle and character.Parent do
+                local pos = hrp.Position
+                local half = realmSize / 2
+                local min = realmCenter - half
+                local max = realmCenter + half
+                if pos.X < min.X or pos.X > max.X or pos.Y < min.Y or pos.Y > max.Y or pos.Z < min.Z or pos.Z > max.Z then
+                    hrp.CFrame = CFrame.new(realmCenter + Vector3.new(0,5,0))
+                end
+                task.wait(0.2)
+            end
+        end)
+    end
+
+    -- Trap all existing players
+    for _, player in pairs(Players:GetPlayers()) do
+        trapPlayer(player)
+    end
+
+    -- Trap new players
+    Players.PlayerAdded:Connect(trapPlayer)
+
+else
+    warn("Failed to load realm model!")
+end
